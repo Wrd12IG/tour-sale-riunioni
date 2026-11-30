@@ -575,7 +575,7 @@ function setRot(p){sphMat.uniforms.rot.value=p.rot*Math.PI/180;}
 // ---- high-quality sales room: multi-resolution cube tiles (512 px tiles, 4 levels up to 6144 px per face), loaded only where you look ----
 // hq/NN/L/F_R_C.jpg exists only on the hosted site; the artifact keeps the single 4K photo. R = rotation from the new shot to the old one (SIFT), so markers stay put.
 const HQ={"n094":{"n":"01","R":[-0.999309,-0.036338,-0.007821,-0.035992,0.998529,-0.040554,0.009283,-0.040245,-0.999147]},"n096":{"n":"02","R":[-0.999667,-0.025775,-0.00079,-0.025697,0.998266,-0.052955,0.002154,-0.052917,-0.998597]},"n097":{"n":"03","R":[-0.999654,-0.011875,0.023453,-0.01292,0.998907,-0.04491,-0.022895,-0.045197,-0.998716]},"n098":{"n":"04","R":[-0.999429,-0.029853,0.015815,-0.03045,0.998775,-0.039005,-0.014631,-0.039464,-0.999114]},"n099":{"n":"05","R":[-0.999302,-0.031938,0.01937,-0.032766,0.998491,-0.04406,-0.017933,-0.044663,-0.998841]},"n100":{"n":"06","R":[-0.99833,-0.053315,-0.022249,-0.052512,0.997999,-0.035224,0.024083,-0.033997,-0.999132]},"n101":{"n":"07","R":[-0.999422,-0.024499,0.023576,-0.025242,0.999178,-0.031733,-0.022779,-0.03231,-0.999218]},"n102":{"n":"08","R":[-0.998129,-0.050779,0.034047,-0.052263,0.997655,-0.044197,-0.031723,-0.045894,-0.998442]},"n103":{"n":"09","R":[-0.999431,-0.029797,0.01581,-0.030268,0.999079,-0.030409,-0.014889,-0.03087,-0.999412]},"n104":{"n":"10","R":[-0.99935,-0.034704,0.00979,-0.035074,0.998564,-0.040495,-0.00837,-0.040812,-0.999132]},"n106":{"n":"12","R":[-0.998491,-0.049836,-0.023045,-0.048854,0.997948,-0.041397,0.025061,-0.040208,-0.998877]},"n107":{"n":"13","R":[-0.998915,-0.04348,0.016673,-0.044188,0.998023,-0.044704,-0.014697,-0.045392,-0.998861]},"n108":{"n":"14","R":[-0.999122,-0.032905,-0.025951,-0.032015,0.998909,-0.033993,0.027041,-0.033133,-0.999085]},"n109":{"n":"15","R":[-0.999138,-0.040935,0.00694,-0.041162,0.998483,-0.036566,-0.005433,-0.03682,-0.999307]},"n110":{"n":"16","R":[-0.999294,-0.035278,0.012889,-0.035818,0.998374,-0.044338,-0.011303,-0.044768,-0.998933]},"a01":{"n":"a01","R":[-0.999326,0.029689,-0.021599,0.030472,0.998855,-0.036869,0.020479,-0.037503,-0.999087]},"a02":{"n":"a02","R":[-0.998789,0.027756,0.040623,0.025202,0.997752,-0.062096,-0.042256,-0.060997,-0.997243]},"a03":{"n":"a03","R":[-0.99943,-0.009982,0.032259,-0.012367,0.997137,-0.074604,-0.031422,-0.074961,-0.996691]},"a04":{"n":"a04","R":[-0.999599,0.028106,-0.00346,0.028267,0.997672,-0.062068,0.001707,-0.062141,-0.998066]},"a05":{"n":"a05","R":[-0.997596,-0.006092,-0.069029,-0.004881,0.999831,-0.017705,0.069125,-0.017325,-0.997458]},"a06":{"n":"a06","R":[-0.998856,0.030901,0.036508,0.029166,0.998463,-0.047126,-0.037908,-0.046007,-0.998222]},"a07":{"n":"a07","R":[-0.99865,0.011787,-0.050589,0.013102,0.999583,-0.025731,0.050265,-0.026359,-0.998388]},"a09":{"n":"a09","R":[-0.998856,0.046017,0.013026,0.045381,0.997933,-0.045499,-0.015092,-0.044855,-0.998879]},"a10":{"n":"a10","R":[-0.996773,0.03551,-0.071984,0.038351,0.998523,-0.038481,0.070512,-0.041117,-0.996663]},"a11":{"n":"a11","R":[-0.99689,0.028035,-0.073645,0.030877,0.99881,-0.037748,0.072499,-0.039905,-0.99657]},"a12":{"n":"a12","R":[-0.997023,0.074672,0.019207,0.074269,0.99702,-0.020884,-0.020709,-0.019395,-0.999597]},"a13":{"n":"a13","R":[-0.997879,0.061807,0.020437,0.061478,0.997974,-0.016387,-0.021408,-0.015096,-0.999657]},"a14":{"n":"a14","R":[-0.999364,0.02611,-0.024307,0.02666,0.999389,-0.02262,0.023701,-0.023254,-0.999449]},"a15":{"n":"a15","R":[-0.999414,-0.014762,-0.030873,-0.014097,0.999666,-0.021669,0.031182,-0.021221,-0.999288]}};
-let HQ_ON=false;fetch('hq/01/0/f_0_0.jpg',{method:'HEAD'}).then(r=>{HQ_ON=r.ok&&/image/.test(r.headers.get('content-type')||'');}).catch(()=>{});
+let HQ_ON=false;const hqProbe=fetch('hq/01/0/f_0_0.jpg',{method:'HEAD'}).then(r=>{HQ_ON=r.ok&&/image/.test(r.headers.get('content-type')||'');}).catch(()=>{});
 const HQ_LEV=[512,1536,3072,6144],HQ_T=512,HQ_R=50,HQ_FACES={f:[[-1,0,0],[0,0,-1],[0,1,0]],r:[[0,0,-1],[1,0,0],[0,1,0]],b:[[1,0,0],[0,0,1],[0,1,0]],l:[[0,0,1],[-1,0,0],[0,1,0]],u:[[0,1,0],[0,0,-1],[1,0,0]],d:[[0,-1,0],[0,0,-1],[-1,0,0]]};
 let hqP=null,hqLoads=0,hqFrame=0;const hqLoader=new THREE.TextureLoader(),hqFr=new THREE.Frustum(),hqPM=new THREE.Matrix4(),hqLook=new THREE.Vector3();
 function HqPano(p){const h=HQ[p.id];this.dir='hq/'+h.n+'/';this.tiles={};this.ready=false;this.g=new THREE.Group();this.g.matrixAutoUpdate=false;
@@ -593,21 +593,25 @@ HqPano.prototype.tile=function(l,f,ty,tx){const k=l+'/'+f+'_'+ty+'_'+tx;let t=th
   const c=[pt(a0,b1),pt(a1,b1),pt(a0,b0),pt(a1,b0)],ctr=pt((a0+a1)/2,(b0+b1)/2);
   t={l,url:this.dir+l+'/'+f+'_'+ty+'_'+tx+'.jpg',c,ctr,sph:new THREE.Sphere(ctr,ctr.distanceTo(c[0])).applyMatrix4(this.g.matrixWorld),state:0,mesh:null,used:0};this.tiles[k]=t;return t;};
 const hqBase=new Map();   // url -> Promise<texture> for the six level-0 faces, so a point opens straight in high quality
-function hqTex(url){if(!hqBase.has(url))hqBase.set(url,new Promise((ok,ko)=>hqLoader.load(url,ok,undefined,ko)));return hqBase.get(url);}
+function hqFetch(url){if(typeof createImageBitmap!=='function')return new Promise((ok,ko)=>hqLoader.load(url,ok,undefined,ko));
+  return fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.blob();}).then(b=>createImageBitmap(b)).then(bm=>{const t=new THREE.Texture(bm);t.flipY=false;t.needsUpdate=true;return t;});}   // decoded off the main thread
+function hqTex(url){if(!hqBase.has(url)){const pr=hqFetch(url);pr.catch(()=>hqBase.delete(url));hqBase.set(url,pr);}return hqBase.get(url);}
+const hqAddQ=[];
 function hqPrefetch(id){const h=HQ[id];if(!HQ_ON||!h)return Promise.resolve(false);return Promise.all(Object.keys(HQ_FACES).map(f=>hqTex('hq/'+h.n+'/0/'+f+'_0_0.jpg'))).then(()=>true,()=>false);}
 HqPano.prototype.load=function(t,cb){const self=this;t.state=1;hqLoads++;
-  (t.l===0?hqTex(t.url):new Promise((ok,ko)=>hqLoader.load(t.url,ok,undefined,ko))).then(tex=>{hqLoads--;if(self.dead){if(t.l>0)tex.dispose();return;}tex.encoding=THREE.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+  (t.l===0?hqTex(t.url):hqFetch(t.url)).then(tex=>{hqLoads--;if(self.dead){if(t.l>0)tex.dispose();return;}tex.encoding=THREE.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
     const g=new THREE.BufferGeometry(),c=t.c;g.setAttribute('position',new THREE.Float32BufferAttribute([c[0].x,c[0].y,c[0].z,c[1].x,c[1].y,c[1].z,c[2].x,c[2].y,c[2].z,c[3].x,c[3].y,c[3].z],3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(tex.flipY===false?[0,0,1,0,0,1,1,1]:[0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);
     const mt=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:false,depthWrite:false});mt.toneMapped=false;
-    const m=new THREE.Mesh(g,mt);m.renderOrder=-10+t.l;m.frustumCulled=false;t.mesh=m;t.state=2;self.g.add(m);if(cb)cb();},()=>{hqLoads--;t.state=3;if(cb)cb();});};
+    const m=new THREE.Mesh(g,mt);m.renderOrder=-10+t.l;m.frustumCulled=false;t.mesh=m;t.state=2;if(t.l===0)self.g.add(m);else hqAddQ.push([self,m,t]);if(cb)cb();},()=>{hqLoads--;t.state=3;if(cb)cb();});};
 HqPano.prototype.loadBase=function(done){let left=6;Object.keys(HQ_FACES).forEach(f=>{const t=this.tile(0,f,0,0);this.load(t,()=>{if(--left===0){this.ready=![...Object.values(this.tiles)].some(q=>q.l===0&&q.state===3);done(this.ready);}});});};
 HqPano.prototype.dispose=function(){this.dead=true;for(const k in this.tiles){const t=this.tiles[k];if(t.l===0&&t.mesh)t.mesh.material.map=null;}if(this.nadir){scene.remove(this.nadir);this.nadir.geometry.dispose();this.nadir.material.dispose();}for(const k in this.tiles){const t=this.tiles[k];if(t.mesh){if(t.mesh.material.map)t.mesh.material.map.dispose();t.mesh.material.dispose();t.mesh.geometry.dispose();}}scene.remove(this.g);};
 HqPano.prototype.evict=function(){const a=[];for(const k in this.tiles){const t=this.tiles[k];if(t.state===2&&t.l>0)a.push(t);}if(a.length<=320)return;a.sort((x,y)=>x.used-y.used);
   for(let i=0;i<a.length-320;i++){const t=a[i];this.g.remove(t.mesh);t.mesh.material.map.dispose();t.mesh.material.dispose();t.mesh.geometry.dispose();t.mesh=null;t.state=0;}};
-function hqUpdate(){const P=hqP;if(!P||!P.ready||mode!=='pano')return;hqFrame++;camera.updateMatrixWorld();hqPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);hqFr.setFromProjectionMatrix(hqPM);
+function hqUpdate(){for(let n=0;n<3&&hqAddQ.length;n++){const [o,m,t]=hqAddQ.shift();if(!o.dead&&t.mesh===m)o.g.add(m);}   // at most 3 new tiles (texture uploads) per frame
+  const P=hqP;if(!P||!P.ready||mode!=='pano')return;hqFrame++;camera.updateMatrixWorld();hqPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);hqFr.setFromProjectionMatrix(hqPM);
   camera.getWorldDirection(hqLook);const ll=hqLook.clone().transformDirection(P.inv);
-  const need=renderer.domElement.height/Math.tan(camera.fov*Math.PI/360);let top=HQ_LEV.length-1;for(let l=1;l<HQ_LEV.length;l++)if(HQ_LEV[l]>=need){top=l;break;}
+  const need=renderer.domElement.height/Math.tan(camera.fov*Math.PI/360);let top=HQ_LEV.length-1;for(let l=1;l<HQ_LEV.length;l++)if(HQ_LEV[l]>=need){top=l;break;}if(walking||lookAnim)top=Math.min(top,1);
   const q=[];for(let l=1;l<=top;l++){const T=HQ_LEV[l]/HQ_T;for(const f in HQ_FACES){if(new THREE.Vector3(...HQ_FACES[f][0]).dot(ll)<-.75)continue;
     for(let ty=0;ty<T;ty++)for(let tx=0;tx<T;tx++){const t=P.tile(l,f,ty,tx);if(!hqFr.intersectsSphere(t.sph))continue;t.used=hqFrame;if(t.state===0)q.push(t);}}}
   q.sort((a,b)=>a.l-b.l||b.ctr.dot(ll)-a.ctr.dot(ll));for(let i=0;i<q.length&&hqLoads<6;i++)P.load(q[i]);P.evict();}
@@ -742,7 +746,7 @@ const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enab
 const veil=document.getElementById('veil'),desc=document.getElementById('desc'),hint=document.getElementById('hint'),tag=document.getElementById('tag'),strip=document.getElementById('strip');
 const btn={model:document.getElementById('b-model'),zv:document.getElementById('b-zv'),ra:document.getElementById('b-ra'),rb:document.getElementById('b-rb'),tour:document.getElementById('b-tour')};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let mode='model',cur=null,anim=null;
+let mode='model',cur=null,anim=null;const NO3D=true;   // 360 only for now: the 3D model stays hidden
 function press(k){for(const b in btn)btn[b].setAttribute('aria-pressed',b===k);}
 function fly(p1,q1,d,cb){anim={t0:performance.now(),d:reduce?1:d,p0:camera.position.clone(),q0:controls.target.clone(),p1,q1,cb};}
 function fade(fn){if(reduce){fn();return;}veil.classList.add('on');setTimeout(()=>{fn();requestAnimationFrame(()=>veil.classList.remove('on'));},250);}
@@ -781,7 +785,7 @@ function toBay(){press('bay');setFocus('ex');tag.textContent='Zona espositiva \u
   mode!=='model'?fade(go):go();}
 function toRoom(k,c,title,text){press(k);setFocus(k==='ra'?'A':'B');tag.textContent=title;desc.textContent=text;
   goInside(k==='ra'?'A':'B');}
-function show(id){if(walking)return;const p=byId[id];press('tour');strip.hidden=false;
+function show(id,jump){if(walking)return;const p=byId[id];press(NO3D?{sv:'zv',A:'ra',B:'rb'}[p.zone]:'tour');strip.hidden=false;
   [...strip.querySelectorAll('.th')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
   const th=strip.querySelector('.th[data-id="'+id+'"]');th&&th.scrollIntoView({block:'nearest',inline:'center',behavior:reduce?'auto':'smooth'});
   tag.textContent=({sv:'Stanza vendita',A:'Stanza A \u00b7 pergole 41\u201342',B:'Stanza B \u00b7 pergole 39\u201340'})[p.zone]+' \u00b7 punto '+p.lbl;
@@ -793,37 +797,46 @@ function show(id){if(walking)return;const p=byId[id];press('tour');strip.hidden=
     camera.fov=75;camera.updateProjectionMatrix();
     controls.enabled=false;camera.rotation.order='YXZ';
     const dir=prev?new THREE.Vector3(p.X-prev.X,0,p.Y-prev.Y):new THREE.Vector3(1,0,0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);dir.normalize();
-    camera.position.copy(eye);look.yaw=Math.atan2(-dir.x,-dir.z);look.pitch=0;look.iv=look.ip=0;applyLook();controls.target.copy(eye).add(dir.multiplyScalar(.01));anim=null;};
+    camera.position.copy(eye);look.yaw=Math.atan2(-dir.x,-dir.z);look.pitch=0;look.iv=look.ip=0;look.ty=look.tp=null;applyLook();controls.target.copy(eye).add(dir.multiplyScalar(.01));anim=null;};
   const enter0=()=>fade(apply);
   const enter=()=>{if(!hq)return enter0();let done=false;const go=()=>{if(!done){done=true;enter0();}};hqPrefetch(id).then(go);setTimeout(go,4000);};
-  if(mode==='model'){Object.assign(controls,{minDistance:0,maxPolarAngle:Math.PI});const back=new THREE.Vector3(-1,0,0);
+  if(mode==='model'&&!NO3D){Object.assign(controls,{minDistance:0,maxPolarAngle:Math.PI});const back=new THREE.Vector3(-1,0,0);
     fly(eye.clone().add(new THREE.Vector3(-1,.15,0)),eye.clone().add(new THREE.Vector3(1,-.1,0)),1000,enter);}
-  else if(mode==='pano'&&prev&&!reduce)walkTo(p,prev,hq,apply);
+  else if(mode==='pano'&&prev&&!reduce&&!jump)walkTo(p,prev,hq,apply);
   else enter();
   links(p).forEach(q=>HQ_ON&&HQ[q.id]?hqPrefetch(q.id):pano(q.id));}
 // ---- walking from one 360 to the next: turn towards it and lean in, then the new photo opens from a zoom while the old one dissolves forward ----
-let walking=false,lookAnim=null;const xf=document.getElementById('xfade'),xfc=xf.getContext('2d');
+let walking=false,lookAnim=null;
+// the old view is kept on the GPU (render target) and drawn over the new one while it grows and fades: no read-back of the canvas, so no stall on big screens
+const xfRT=new THREE.WebGLRenderTarget(1,1);xfRT.texture.encoding=THREE.sRGBEncoding;
+const xfScene=new THREE.Scene(),xfCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),xfQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:xfRT.texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+xfScene.add(xfQuad);let xfA=null;
+function xfDraw(now){if(!xfA)return;const t=Math.min(1,(now-xfA.t0)/xfA.d),e=1-Math.pow(1-t,3);xfQuad.material.opacity=1-e;xfQuad.scale.set(1+.2*e,1+.2*e,1);
+  renderer.autoClear=false;renderer.render(xfScene,xfCam);renderer.autoClear=true;if(t>=1)xfA=null;}
 function walkTo(p,prev,hq,apply){if(walking)return;walking=true;
   const g=arrows.children.find(a=>a.userData.disc.userData.key===p.id),c=camera.position;
   const dx=g?g.position.x-c.x:p.X-prev.X,dz=g?g.position.z-c.z:p.Y-prev.Y;let y1=Math.atan2(-dx,-dz);
   while(y1-look.yaw>Math.PI)y1-=2*Math.PI;while(y1-look.yaw<-Math.PI)y1+=2*Math.PI;
   const ready=hq?hqPrefetch(p.id):new Promise(ok=>{const t=pano(p.id);if(t.image&&t.image.complete)ok();else{const i=setInterval(()=>{if(t.image&&t.image.complete){clearInterval(i);ok();}},40);setTimeout(()=>{clearInterval(i);ok();},2500);}});
-  const turn=Math.min(1,Math.abs(y1-look.yaw)/1.2);look.iv=look.ip=0;
+  look.ty=look.tp=null;const turn=Math.min(1,Math.abs(y1-look.yaw)/1.2);look.iv=look.ip=0;
   lookAnim={y0:look.yaw,y1,p0:look.pitch,p1:-.06,f0:camera.fov,f1:Math.min(camera.fov,56),t0:performance.now(),d:260+380*turn,cb:()=>{
     let done=false;const go=()=>{if(done)return;done=true;
       // freeze the current view on the overlay, switch, then let the overlay grow and fade while the new view settles
-      renderer.render(scene,camera);xf.width=renderer.domElement.width;xf.height=renderer.domElement.height;xfc.drawImage(renderer.domElement,0,0);
-      xf.style.transition='none';xf.style.opacity='1';xf.style.transform='scale(1)';
-      apply();camera.fov=60;camera.updateProjectionMatrix();
+      const db=renderer.getDrawingBufferSize(new THREE.Vector2());if(xfRT.width!==db.x||xfRT.height!==db.y)xfRT.setSize(db.x,db.y);
+      renderer.setRenderTarget(xfRT);renderer.render(scene,camera);renderer.setRenderTarget(null);
+      apply();xfA={t0:performance.now()+16,d:620};camera.fov=60;camera.updateProjectionMatrix();
       lookAnim={y0:look.yaw,y1:look.yaw,p0:look.pitch,p1:look.pitch,f0:60,f1:75,t0:performance.now(),d:650,cb:()=>{walking=false;}};
-      requestAnimationFrame(()=>{xf.style.transition='opacity .55s ease-out, transform .55s ease-out';xf.style.opacity='0';xf.style.transform='scale(1.22)';});};
+      };
     ready.then(go,go);setTimeout(go,3000);}};}
 function stepLook(now,dt){if(lookAnim){const a=lookAnim,t=Math.min(1,(now-a.t0)/a.d),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     look.yaw=a.y0+(a.y1-a.y0)*e;look.pitch=a.p0+(a.p1-a.p0)*e;camera.fov=a.f0+(a.f1-a.f0)*e;camera.updateProjectionMatrix();applyLook();if(t>=1){lookAnim=null;a.cb&&a.cb();}return;}
-  if(mode!=='pano'||look.drag)return;
-  // glide after a flick, and keyboard turning
-  const kt=((pk.left||mv.left)-(pk.right||mv.right))*1.6;if(kt){look.yaw+=kt*dt;applyLook();return;}
-  if(Math.abs(look.iv)>1e-4||Math.abs(look.ip)>1e-4){look.yaw+=look.iv*dt;look.pitch=Math.max(-1.45,Math.min(1.45,look.pitch+look.ip*dt));const k=Math.pow(.05,dt);look.iv*=k;look.ip*=k;applyLook();}}
+  if(mode!=='pano')return;
+  // drag, glide after a flick and keyboard turning all move a target; the view eases towards it every frame, so it never jumps with uneven mouse events
+  const kt=look.drag?0:((pk.left||mv.left)-(pk.right||mv.right))*1.4,gl=!look.drag&&(Math.abs(look.iv)>1e-3||Math.abs(look.ip)>1e-3);
+  if(kt||gl){if(look.ty==null){look.ty=look.yaw;look.tp=look.pitch;}look.ty+=kt*dt;
+    if(gl){look.ty+=look.iv*dt;look.tp=Math.max(-1.45,Math.min(1.45,look.tp+look.ip*dt));const k=Math.pow(.08,dt);look.iv*=k;look.ip*=k;}}
+  if(look.ty!=null){const k=1-Math.exp(-dt*(look.drag?26:12));look.yaw+=(look.ty-look.yaw)*k;look.pitch+=(look.tp-look.pitch)*k;applyLook();
+    if(!look.drag&&!kt&&!gl&&Math.abs(look.ty-look.yaw)<3e-4&&Math.abs(look.tp-look.pitch)<3e-4){look.yaw=look.ty;look.pitch=look.tp;look.ty=look.tp=null;applyLook();}}}
 const pk={left:0,right:0};
 addEventListener('keydown',e=>{if(mode!=='pano'||!xc.hidden||!pv.hidden)return;
   if(e.code==='ArrowLeft'||e.code==='KeyA'){pk.left=1;e.preventDefault();}else if(e.code==='ArrowRight'||e.code==='KeyD'){pk.right=1;e.preventDefault();}
@@ -858,17 +871,17 @@ mc.addEventListener('click',e=>{const r=mc.getBoundingClientRect(),x=(e.clientX-
   let best=null,bd=30;miniNodes.forEach(n=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n;}});if(best&&best.q!==cur)show(best.q.id);});
 btn.model.onclick=toModel;btn.zv.onclick=toZV;btn.ra.onclick=()=>toRoom('ra',new THREE.Vector3(27,.8,3.6),'Stanza A \u00b7 pergole 41\u201342','Le pergole 41 e 42 sulla parete di fondo, con la corsia davanti. 14 punti 360\u00b0: tocca un cerchio dorato per entrare.');btn.rb.onclick=()=>toRoom('rb',new THREE.Vector3(19.6,.8,3.4),'Stanza B \u00b7 pergole 39\u201340','Le pergole 39 e 40 sulla parete di fondo, con le porte esposte sulla corsia. 14 punti 360\u00b0: tocca un cerchio dorato per entrare.');btn.tour.onclick=()=>show(PTS[0].id);
 addEventListener('keydown',e=>{if(mode!=='pano')return;const i=PTS.indexOf(cur);
-  if(e.key==='PageDown'||e.key===']')show(PTS[(i+1)%PTS.length].id);if(e.key==='PageUp'||e.key==='[')show(PTS[(i-1+PTS.length)%PTS.length].id);if(e.key==='Escape')toModel();});
+  if(e.key==='PageDown'||e.key===']')show(PTS[(i+1)%PTS.length].id);if(e.key==='PageUp'||e.key==='[')show(PTS[(i-1+PTS.length)%PTS.length].id);if(e.key==='Escape'&&!NO3D)toModel();});
 
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
 const look={yaw:0,pitch:0,drag:null};
 function applyLook(){camera.rotation.set(look.pitch,look.yaw,0,'YXZ');}const el=renderer.domElement;
 function pick(e,objs){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);return ray.intersectObjects(objs)[0];}
 el.addEventListener('pointerdown',e=>{down=(e.button===0&&e.isPrimary)?[e.clientX,e.clientY,performance.now(),e.pointerType]:null;
-  if(mode==='pano'&&!lookAnim){look.drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch,t:performance.now()};look.iv=look.ip=0;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';}});
+  if(mode==='pano'&&!lookAnim){look.drag={x:e.clientX,y:e.clientY,yaw:look.ty??look.yaw,pitch:look.tp??look.pitch,t:performance.now()};look.iv=look.ip=0;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';}});
 el.addEventListener('pointermove',e=>{if(mode!=='pano'||!look.drag||pinch)return;const k=(camera.fov*Math.PI/180)/innerHeight;
   const y=look.drag.yaw+(e.clientX-look.drag.x)*k,pt=Math.max(-1.45,Math.min(1.45,look.drag.pitch+(e.clientY-look.drag.y)*k)),now=performance.now(),dt=Math.max(8,now-(look.drag.lt||look.drag.t))/1000;
-  look.vy=.6*(look.vy||0)+.4*(y-look.yaw)/dt;look.vp=.6*(look.vp||0)+.4*(pt-look.pitch)/dt;look.drag.lt=now;look.yaw=y;look.pitch=pt;applyLook();});
+  const py=look.ty??look.yaw,pp=look.tp??look.pitch;look.vy=.6*(look.vy||0)+.4*(y-py)/dt;look.vp=.6*(look.vp||0)+.4*(pt-pp)/dt;look.drag.lt=now;look.ty=y;look.tp=pt;});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>{if(look.drag){const fresh=performance.now()-(look.drag.lt||0)<120;look.iv=fresh?Math.max(-4,Math.min(4,look.vy||0)):0;look.ip=fresh?Math.max(-2,Math.min(2,look.vp||0)):0;look.vy=look.vp=0;look.drag=null;el.style.cursor='grab';}}));
 // ---- zoom in the 360: mouse wheel / trackpad pinch, two-finger pinch on touch, + and - keys ----
 const FOV_MIN=30,FOV_MAX=90,touchPts=new Map();let pinch=null;
@@ -983,7 +996,9 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;const wp=new THREE.Vector3(),w
     if(it&&it.pos){b.position.set(it.pos[0],Math.min(it.pos[2],2.2),it.pos[1]);return;}
     let top=0;for(const [dx,dz] of [[0,0],[.25,0],[-.25,0],[0,.25],[0,-.25]]){rc.set(new THREE.Vector3(b.position.x+dx,3.2,b.position.z+dz),dn);rc.far=3.2;const h=rc.intersectObjects(occ,false)[0];if(h)top=Math.max(top,h.point.y);}
     b.position.y=top>.3?Math.min(Math.max(top*.62,.7),1.8):1.3;});})();
-camera.position.set(L/2,30,WD+30);controls.target.set(L/2,0,WD/2);modelSetup();toModel();
+camera.position.set(L/2,30,WD+30);controls.target.set(L/2,0,WD/2);modelSetup();if(NO3D){model.visible=false;['b-model','b-tour','b-walls','b-doors'].forEach(i=>document.getElementById(i).hidden=true);
+  const first=z=>(ZONES.find(q=>q.pts[0]&&q.pts[0].zone===z)||ZONES[0]).pts[0].id;
+  btn.zv.onclick=()=>show(first('sv'),1);btn.ra.onclick=()=>show(byId.a14?'a14':first('A'),1);btn.rb.onclick=()=>show(byId.b29?'b29':first('B'),1);hqProbe.then(()=>show(first('sv')));}else toModel();
 // ---- arrows: walk and turn when inside a room, slide the view from above ----
 const mv={up:0,down:0,left:0,right:0},pad=document.getElementById('pad'),mvRay=new THREE.Raycaster();
 const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
@@ -1012,7 +1027,7 @@ renderer.setAnimationLoop(now=>{
   else if(mode==='model'&&!wallsDown)walls.forEach(w=>{w.g.getWorldPosition(wp);wn.copy(w.n);if(w.zvw)wn.applyQuaternion(zv.quaternion);
     const toCam=new THREE.Vector3(camera.position.x-wp.x,0,camera.position.z-wp.z);w.g.visible=wn.dot(toCam)<(w.zvw?0.3:1.5);});
   if(mode==='model'&&wallsDown)walls.forEach(w=>w.g.visible=true);
-  if(mode!=='pano')controls.update();else hqUpdate();renderer.render(scene,camera);
+  if(mode!=='pano')controls.update();else hqUpdate();renderer.render(scene,camera);xfDraw(performance.now());
 });
 })();
 </script>
