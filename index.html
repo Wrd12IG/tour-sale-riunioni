@@ -860,7 +860,8 @@ function projOf(q){const c=new THREE.Vector3(q.X,1.5,q.Y);
     else{const i=setInterval(()=>{if(t.image&&t.image.complete&&t.image.naturalWidth){clearInterval(i);fin();}},40);setTimeout(()=>{clearInterval(i);ok(null);},4000);}});}
 function snapOverlay(d){const db=renderer.getDrawingBufferSize(new THREE.Vector2());if(xfRT.width!==db.x||xfRT.height!==db.y)xfRT.setSize(db.x,db.y);
   renderer.setRenderTarget(xfRT);renderer.render(scene,camera);renderer.setRenderTarget(null);xfA={t0:performance.now()+16,d};}
-function walkTo(p,prev,hq,apply){if(walking)return;walking=true;look.ty=look.tp=null;look.iv=look.ip=0;
+const WALK3D=false;   // true = walk through the room on the 3D model; for now the plain dissolve
+function walkTo(p,prev,hq,apply){if(!WALK3D)return walkFade(p,prev,hq,apply);if(walking)return;walking=true;look.ty=look.tp=null;look.iv=look.ip=0;
   let done=false;const go=r=>{if(done)return;done=true;if(!r||!r[0]||!r[1]||r[0].c.distanceTo(r[1].c)>4.6||p.zone!==prev.zone&&!(BRIDGE[prev.id]||[]).includes(p.id)){walking=false;walkFade(p,prev,hq,apply);return;}   // far jumps (thumbnails) keep the dissolve
     if(!walkG)buildWalkG();const [a,b]=r,U=walkMat.uniforms;
     U.cA.value.copy(a.c);U.cB.value.copy(b.c);U.mA.value.copy(a.m);U.mB.value.copy(b.m);U.tA.value=a.t;U.tB.value=b.t;U.rA.value=a.rot;U.rB.value=b.rot;U.w.value=0;
