@@ -827,7 +827,56 @@ const xfScene=new THREE.Scene(),xfCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1
 xfScene.add(xfQuad);let xfA=null;
 function xfDraw(now){if(!xfA)return;const t=Math.min(1,(now-xfA.t0)/xfA.d),e=1-Math.pow(1-t,3);xfQuad.material.opacity=1-e;
   renderer.autoClear=false;renderer.render(xfScene,xfCam);renderer.autoClear=true;if(t>=1)xfA=null;}
-function walkTo(p,prev,hq,apply){if(walking)return;walking=true;
+// ---- walking through the room (as in Matterport): both photos are projected onto the 3D model of the showroom and the camera glides from one shot to the other ----
+const walkMat=new THREE.ShaderMaterial({side:THREE.DoubleSide,depthWrite:true,
+  uniforms:{cA:{value:new THREE.Vector3()},cB:{value:new THREE.Vector3()},mA:{value:new THREE.Matrix3()},mB:{value:new THREE.Matrix3()},tA:{value:0},tB:{value:0},rA:{value:0},rB:{value:0},w:{value:0},
+    a0:{value:null},a1:{value:null},a2:{value:null},a3:{value:null},a4:{value:null},a5:{value:null},b0:{value:null},b1:{value:null},b2:{value:null},b3:{value:null},b4:{value:null},b5:{value:null}},
+  vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`uniform vec3 cA,cB; uniform mat3 mA,mB; uniform float tA,tB,rA,rB,w;
+uniform sampler2D a0,a1,a2,a3,a4,a5,b0,b1,b2,b3,b4,b5; varying vec3 vW;
+vec3 cube(vec3 l,sampler2D f,sampler2D r,sampler2D b,sampler2D lf,sampler2D u,sampler2D d){ vec3 q=abs(l);
+ if(q.x>=q.y&&q.x>=q.z){ if(l.x<0.) return texture2D(f,vec2(-l.z,l.y)/q.x*.5+.5).rgb; return texture2D(b,vec2(l.z,l.y)/q.x*.5+.5).rgb; }
+ if(q.z>=q.y){ if(l.z<0.) return texture2D(r,vec2(l.x,l.y)/q.z*.5+.5).rgb; return texture2D(lf,vec2(-l.x,l.y)/q.z*.5+.5).rgb; }
+ if(l.y>0.) return texture2D(u,vec2(-l.z,l.x)/q.y*.5+.5).rgb; return texture2D(d,vec2(-l.z,-l.x)/q.y*.5+.5).rgb; }
+vec3 equi(vec3 d,sampler2D p,float rot){ float lon=atan(d.z,d.x)+rot; float lat=asin(clamp(d.y,-1.,1.)); return texture2D(p,vec2(fract(lon/6.2831853+.5),.5+lat/3.1415927)).rgb; }
+void main(){ vec3 dA=normalize(vW-cA),dB=normalize(vW-cB);
+ vec3 A=tA>.5?equi(dA,a0,rA):cube(mA*dA,a0,a1,a2,a3,a4,a5);
+ vec3 B=tB>.5?equi(dB,b0,rB):cube(mB*dB,b0,b1,b2,b3,b4,b5);
+ gl_FragColor=vec4(mix(A,B,w),1.); }`});
+walkMat.toneMapped=false;
+let walkG=null,walkA=null;
+function buildWalkG(){walkG=new THREE.Group();walkG.visible=false;scene.add(walkG);model.updateMatrixWorld(true);
+  const skip=new Set([hl,hlLine]);Object.values(pinG).forEach(g=>g.traverse(o=>skip.add(o)));
+  const shown=o=>{for(let q=o;q&&q!==model;q=q.parent)if(!q.visible&&q!==ceil)return false;return true;};
+  model.traverse(o=>{if(!o.isMesh||skip.has(o)||!shown(o))return;const m=o.material;if(m&&!Array.isArray(m)&&m.transparent&&m.opacity<.6)return;
+    const c=new THREE.Mesh(o.geometry,walkMat);c.matrixAutoUpdate=false;c.matrix.copy(o.matrixWorld);c.frustumCulled=false;walkG.add(c);});
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(L+20,WD+20),walkMat);top.rotation.x=Math.PI/2;top.position.set(L/2,HS,WD/2);walkG.add(top);   // ceiling, so looking up never shows the void
+  const flo=new THREE.Mesh(new THREE.PlaneGeometry(L+20,WD+20),walkMat);flo.rotation.x=-Math.PI/2;flo.position.set(L/2,-.005,WD/2);walkG.add(flo);}
+function hqRotInv(q){const r=HQ[q.id].R,Rm=new THREE.Matrix4().set(r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,0,1);
+  const M=new THREE.Matrix4().makeRotationY(q.rot*Math.PI/180).multiply(Rm).multiply(new THREE.Matrix4().makeScale(-1,1,-1));return new THREE.Matrix3().setFromMatrix4(M).invert();}
+function projOf(q){const c=new THREE.Vector3(q.X,1.5,q.Y);
+  if(HQ_ON&&HQ[q.id])return Promise.all(hqFaces(q.id).map(hqTex)).then(tx=>({t:0,tex:tx,m:hqRotInv(q),rot:0,c}));
+  return new Promise(ok=>{const t=pano(q.id),fin=()=>ok({t:1,tex:[t],m:new THREE.Matrix3(),rot:q.rot*Math.PI/180,c});if(t.image&&t.image.complete&&t.image.naturalWidth)fin();
+    else{const i=setInterval(()=>{if(t.image&&t.image.complete&&t.image.naturalWidth){clearInterval(i);fin();}},40);setTimeout(()=>{clearInterval(i);ok(null);},4000);}});}
+function snapOverlay(d){const db=renderer.getDrawingBufferSize(new THREE.Vector2());if(xfRT.width!==db.x||xfRT.height!==db.y)xfRT.setSize(db.x,db.y);
+  renderer.setRenderTarget(xfRT);renderer.render(scene,camera);renderer.setRenderTarget(null);xfA={t0:performance.now()+16,d};}
+function walkTo(p,prev,hq,apply){if(walking)return;walking=true;look.ty=look.tp=null;look.iv=look.ip=0;
+  let done=false;const go=r=>{if(done)return;done=true;if(!r||!r[0]||!r[1]||r[0].c.distanceTo(r[1].c)>4.6||p.zone!==prev.zone&&!(BRIDGE[prev.id]||[]).includes(p.id)){walking=false;walkFade(p,prev,hq,apply);return;}   // far jumps (thumbnails) keep the dissolve
+    if(!walkG)buildWalkG();const [a,b]=r,U=walkMat.uniforms;
+    U.cA.value.copy(a.c);U.cB.value.copy(b.c);U.mA.value.copy(a.m);U.mB.value.copy(b.m);U.tA.value=a.t;U.tB.value=b.t;U.rA.value=a.rot;U.rB.value=b.rot;U.w.value=0;
+    for(let i=0;i<6;i++){U['a'+i].value=a.tex[Math.min(i,a.tex.length-1)];U['b'+i].value=b.tex[Math.min(i,b.tex.length-1)];}
+    // hide the photo and the markers, show the textured model
+    if(hqP){hqP.g.visible=false;if(hqP.nadir)hqP.nadir.visible=false;}sph.visible=false;arrows.visible=false;expoG.visible=false;fcur.visible=false;walkG.visible=true;
+    const dist=a.c.distanceTo(b.c);let y1=Math.atan2(-(b.c.x-a.c.x),-(b.c.z-a.c.z));while(y1-look.yaw>Math.PI)y1-=2*Math.PI;while(y1-look.yaw<-Math.PI)y1+=2*Math.PI;
+    const turn=Math.abs(y1-look.yaw);
+    walkA={t0:performance.now(),d:Math.min(2200,Math.max(800,520+430*dist+260*turn)),p0:a.c.clone(),p1:b.c.clone(),y0:look.yaw,y1,pi0:look.pitch,cb:()=>{
+      snapOverlay(260);walkG.visible=false;arrows.visible=true;expoG.visible=true;apply();look.yaw=y1;applyLook();walking=false;}};};
+  Promise.all([projOf(prev),projOf(p)]).then(go,()=>go(null));setTimeout(()=>go(null),4000);}
+function stepWalk(now){const a=walkA;if(!a)return;const t=Math.min(1,(now-a.t0)/a.d),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const tt=Math.min(1,t*1.6),et=tt<.5?2*tt*tt:1-Math.pow(-2*tt+2,2)/2;   // the head turns first, the body follows
+  camera.position.lerpVectors(a.p0,a.p1,e);look.yaw=a.y0+(a.y1-a.y0)*et;look.pitch=a.pi0*(1-et);applyLook();
+  walkMat.uniforms.w.value=Math.min(1,Math.max(0,(e-.12)/.76));if(t>=1){walkA=null;a.cb();}}
+function walkFade(p,prev,hq,apply){if(walking)return;walking=true;
   const g=arrows.children.find(a=>a.userData.disc.userData.key===p.id),c=camera.position;
   const dx=g?g.position.x-c.x:p.X-prev.X,dz=g?g.position.z-c.z:p.Y-prev.Y;let y1=Math.atan2(-dx,-dz);
   while(y1-look.yaw>Math.PI)y1-=2*Math.PI;while(y1-look.yaw<-Math.PI)y1+=2*Math.PI;
@@ -1041,7 +1090,7 @@ renderer.setAnimationLoop(now=>{
   else if(mode==='model'&&!wallsDown)walls.forEach(w=>{w.g.getWorldPosition(wp);wn.copy(w.n);if(w.zvw)wn.applyQuaternion(zv.quaternion);
     const toCam=new THREE.Vector3(camera.position.x-wp.x,0,camera.position.z-wp.z);w.g.visible=wn.dot(toCam)<(w.zvw?0.3:1.5);});
   if(mode==='model'&&wallsDown)walls.forEach(w=>w.g.visible=true);
-  if(mode!=='pano')controls.update();else hqUpdate();renderer.render(scene,camera);xfDraw(performance.now());
+  if(mode!=='pano')controls.update();else hqUpdate();stepWalk(performance.now());renderer.render(scene,camera);xfDraw(performance.now());
 });
 })();
 </script>
