@@ -39,6 +39,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .strip[hidden]{display:none!important}
 .th{flex:0 0 auto;width:96px;border:2px solid transparent;border-radius:8px;padding:0;background:none;cursor:pointer;position:relative;overflow:hidden;color:var(--fg)}
 .th img{display:block;width:100%;height:48px;object-fit:cover}
+.th{min-height:26px}.th img{transition:height .25s ease}.strip{transition:padding .25s}
+@media (hover:hover){.strip:not(:hover):not(:has(:focus-visible)) .th img{height:0!important}.strip:not(:hover):not(:has(:focus-visible)) .th span{background:none}.strip:not(:hover):not(:has(:focus-visible)) .sep{display:none}}
 .th span{position:absolute;left:4px;bottom:3px;font:600 11px var(--display);background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums}
 .th[aria-current="true"]{border-color:var(--accent)}
 .sep{flex:0 0 auto;align-self:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 4px;writing-mode:vertical-rl;transform:rotate(180deg)}
@@ -94,6 +96,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #pv-msg{color:var(--muted);font-size:14px;padding:30px}
 #veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s ease}
 #veil.on{opacity:1}
+[hidden]{display:none!important}
+#xfade{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transform-origin:50% 50%}
 #pad{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px;padding:6px;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
 #pad button{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--fg);cursor:pointer;display:grid;place-items:center;padding:0;touch-action:none}
 #pad button svg{width:18px;height:18px;fill:currentColor;pointer-events:none}
@@ -105,7 +109,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 
 <div id="stage"></div>
-<div id="veil"></div>
+<div id="veil"></div><canvas id="xfade" aria-hidden="true"></canvas>
 <div class="info card">
   <span class="tag" id="tag">Showroom · 34,34 × 10,21 m · h 4,50 m</span>
   <h1 id="ttl">Stanza Vedite</h1>
@@ -615,7 +619,13 @@ function hqLeave(){if(hqP){hqP.dispose();hqP=null;}}
 // 360 view: small flat gold markers lying on the floor, at the same spots as the model and the minimap
 // floor pin: a plain translucent disc with a white ring
 let ARROWTEX=null;function flatTex(){return ARROWTEX||(ARROWTEX=canvasTex(128,128,(g)=>{g.fillStyle='rgba(20,20,22,.28)';g.beginPath();g.arc(64,64,56,0,7);g.fill();
-  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=6;g.stroke();}));}
+  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=6;g.stroke();
+  g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.moveTo(64,30);g.lineTo(94,70);g.lineTo(80,70);g.lineTo(64,49);g.lineTo(48,70);g.lineTo(34,70);g.closePath();g.fill();
+  g.beginPath();g.moveTo(64,58);g.lineTo(94,98);g.lineTo(80,98);g.lineTo(64,77);g.lineTo(48,98);g.lineTo(34,98);g.closePath();g.globalAlpha=.55;g.fill();g.globalAlpha=1;}));}
+// Matterport-style floor cursor: a ring lying on the floor under the mouse
+const fcur=new THREE.Mesh(new THREE.CircleGeometry(.26,48),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g)=>{g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.arc(64,64,58,0,7);g.fill();
+  g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=7;g.beginPath();g.arc(64,64,54,0,7);g.stroke();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(64,64,7,0,7);g.fill();}),transparent:true,depthTest:false,toneMapped:false}));
+fcur.rotation.x=-Math.PI/2;fcur.renderOrder=3;fcur.visible=false;scene.add(fcur);
 // furniture/walls that can hide a floor pin (anything opaque standing above the floor)
 let OCC=null;const occRay=new THREE.Raycaster(),occBox=new THREE.Box3();
 function occluders(){if(OCC)return OCC;OCC=[];model.updateMatrixWorld(true);const skip=new Set([hl,hlLine]);Object.values(pinG).forEach(g=>g.traverse(o=>skip.add(o)));
@@ -649,7 +659,14 @@ function buildArrows(cur){arrows.clear();arrowHits.length=0;
     const g=new THREE.Group();g.position.set(cur.X+dx,.02,cur.Y+dz);arrows.add(g);
     const m=new THREE.Mesh(new THREE.CircleGeometry(.12,40),new THREE.MeshBasicMaterial({map:flatTex(),transparent:true,opacity:.75,depthTest:false,toneMapped:false}));
     m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(-dx,-dz);m.renderOrder=4;m.userData.key=p.id;g.add(m);
-    g.userData.disc=m;arrowHits.push(m);});}
+    g.userData.disc=m;arrowHits.push(m);
+    // crossing into another room: a readable sign over the pin
+    if(br.includes(p.id)){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:roomSign(p.zone),depthTest:false,transparent:true}));sp.material.toneMapped=false;
+      sp.scale.set(.62,.17,1);sp.position.y=.32;sp.renderOrder=6;sp.userData.key=p.id;g.add(sp);arrowHits.push(sp);}});}
+const ROOMSIGN={};function roomSign(z){if(ROOMSIGN[z])return ROOMSIGN[z];const name=({sv:'Sala vendita',A:'Stanza A',B:'Stanza B'})[z];
+  return ROOMSIGN[z]=canvasTex(512,140,(g)=>{const r=56;g.fillStyle='rgba(22,22,25,.88)';g.beginPath();g.moveTo(14+r,14);g.arcTo(498,14,498,126,r);g.arcTo(498,126,14,126,r);g.arcTo(14,126,14,14,r);g.arcTo(14,14,498,14,r);g.closePath();g.fill();
+    g.strokeStyle='rgba(217,178,124,.9)';g.lineWidth=4;g.stroke();g.fillStyle='#f4efe6';g.font='600 50px "Space Grotesk",Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(name,52,72);
+    g.fillStyle='#d9b27c';g.beginPath();g.moveTo(430,46);g.lineTo(468,70);g.lineTo(430,94);g.closePath();g.fill();});}
 
 // ================= product cards for the numbered exhibits (rooms done so far: Stanza vendita, A, B) =================
 // pos = where the number sits in the 360 [X, Y, height] in showroom metres; text and photos from the PDFs in "Materiale sedi - 360°"
@@ -764,24 +781,54 @@ function toBay(){press('bay');setFocus('ex');tag.textContent='Zona espositiva \u
   mode!=='model'?fade(go):go();}
 function toRoom(k,c,title,text){press(k);setFocus(k==='ra'?'A':'B');tag.textContent=title;desc.textContent=text;
   goInside(k==='ra'?'A':'B');}
-function show(id){const p=byId[id];press('tour');strip.hidden=false;
+function show(id){if(walking)return;const p=byId[id];press('tour');strip.hidden=false;
   [...strip.querySelectorAll('.th')].forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
   const th=strip.querySelector('.th[data-id="'+id+'"]');th&&th.scrollIntoView({block:'nearest',inline:'center',behavior:reduce?'auto':'smooth'});
   tag.textContent=({sv:'Stanza vendita',A:'Stanza A \u00b7 pergole 41\u201342',B:'Stanza B \u00b7 pergole 39\u201340'})[p.zone]+' \u00b7 punto '+p.lbl;
-  desc.textContent=p.t+' Tocca un punto 360° per spostarti.';hint.textContent='Trascina per guardarti intorno \u00b7 rotella o due dita per zoomare';
+  desc.textContent=p.t+' Tocca un punto 360° per spostarti.';hint.textContent='Clicca sul pavimento per camminare \u00b7 trascina per guardarti intorno \u00b7 rotella per zoomare';
   const eye=new THREE.Vector3(p.X,1.5,p.Y),prev=cur;
   const hq=HQ_ON&&!!HQ[id];
-  const enter0=()=>fade(()=>{mode='pano';cur=p;model.visible=false;sph.visible=!hq;sph.position.copy(eye);hqEnter(p);
+  const apply=()=>{mode='pano';cur=p;model.visible=false;sph.visible=!hq;sph.position.copy(eye);hqEnter(p);
     if(!hq)sphMat.uniforms.pano.value=pano(id);setRot(p);buildArrows(p);closeCard();buildExpo(p);document.getElementById('mini').hidden=false;document.getElementById('mini-z').textContent=({sv:'Stanza vendita',A:'Stanza A',B:'Stanza B'})[p.zone];
     camera.fov=75;camera.updateProjectionMatrix();
     controls.enabled=false;camera.rotation.order='YXZ';
     const dir=prev?new THREE.Vector3(p.X-prev.X,0,p.Y-prev.Y):new THREE.Vector3(1,0,0);if(dir.lengthSq()<1e-4)dir.set(1,0,0);dir.normalize();
-    camera.position.copy(eye);look.yaw=Math.atan2(-dir.x,-dir.z);look.pitch=0;applyLook();controls.target.copy(eye).add(dir.multiplyScalar(.01));anim=null;});
+    camera.position.copy(eye);look.yaw=Math.atan2(-dir.x,-dir.z);look.pitch=0;look.iv=look.ip=0;applyLook();controls.target.copy(eye).add(dir.multiplyScalar(.01));anim=null;};
+  const enter0=()=>fade(apply);
   const enter=()=>{if(!hq)return enter0();let done=false;const go=()=>{if(!done){done=true;enter0();}};hqPrefetch(id).then(go);setTimeout(go,4000);};
   if(mode==='model'){Object.assign(controls,{minDistance:0,maxPolarAngle:Math.PI});const back=new THREE.Vector3(-1,0,0);
     fly(eye.clone().add(new THREE.Vector3(-1,.15,0)),eye.clone().add(new THREE.Vector3(1,-.1,0)),1000,enter);}
+  else if(mode==='pano'&&prev&&!reduce)walkTo(p,prev,hq,apply);
   else enter();
-  links(p).forEach(q=>pano(q.id));}
+  links(p).forEach(q=>HQ_ON&&HQ[q.id]?hqPrefetch(q.id):pano(q.id));}
+// ---- walking from one 360 to the next: turn towards it and lean in, then the new photo opens from a zoom while the old one dissolves forward ----
+let walking=false,lookAnim=null;const xf=document.getElementById('xfade'),xfc=xf.getContext('2d');
+function walkTo(p,prev,hq,apply){if(walking)return;walking=true;
+  const g=arrows.children.find(a=>a.userData.disc.userData.key===p.id),c=camera.position;
+  const dx=g?g.position.x-c.x:p.X-prev.X,dz=g?g.position.z-c.z:p.Y-prev.Y;let y1=Math.atan2(-dx,-dz);
+  while(y1-look.yaw>Math.PI)y1-=2*Math.PI;while(y1-look.yaw<-Math.PI)y1+=2*Math.PI;
+  const ready=hq?hqPrefetch(p.id):new Promise(ok=>{const t=pano(p.id);if(t.image&&t.image.complete)ok();else{const i=setInterval(()=>{if(t.image&&t.image.complete){clearInterval(i);ok();}},40);setTimeout(()=>{clearInterval(i);ok();},2500);}});
+  const turn=Math.min(1,Math.abs(y1-look.yaw)/1.2);look.iv=look.ip=0;
+  lookAnim={y0:look.yaw,y1,p0:look.pitch,p1:-.06,f0:camera.fov,f1:Math.min(camera.fov,56),t0:performance.now(),d:260+380*turn,cb:()=>{
+    let done=false;const go=()=>{if(done)return;done=true;
+      // freeze the current view on the overlay, switch, then let the overlay grow and fade while the new view settles
+      renderer.render(scene,camera);xf.width=renderer.domElement.width;xf.height=renderer.domElement.height;xfc.drawImage(renderer.domElement,0,0);
+      xf.style.transition='none';xf.style.opacity='1';xf.style.transform='scale(1)';
+      apply();camera.fov=60;camera.updateProjectionMatrix();
+      lookAnim={y0:look.yaw,y1:look.yaw,p0:look.pitch,p1:look.pitch,f0:60,f1:75,t0:performance.now(),d:650,cb:()=>{walking=false;}};
+      requestAnimationFrame(()=>{xf.style.transition='opacity .55s ease-out, transform .55s ease-out';xf.style.opacity='0';xf.style.transform='scale(1.22)';});};
+    ready.then(go,go);setTimeout(go,3000);}};}
+function stepLook(now,dt){if(lookAnim){const a=lookAnim,t=Math.min(1,(now-a.t0)/a.d),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+    look.yaw=a.y0+(a.y1-a.y0)*e;look.pitch=a.p0+(a.p1-a.p0)*e;camera.fov=a.f0+(a.f1-a.f0)*e;camera.updateProjectionMatrix();applyLook();if(t>=1){lookAnim=null;a.cb&&a.cb();}return;}
+  if(mode!=='pano'||look.drag)return;
+  // glide after a flick, and keyboard turning
+  const kt=((pk.left||mv.left)-(pk.right||mv.right))*1.6;if(kt){look.yaw+=kt*dt;applyLook();return;}
+  if(Math.abs(look.iv)>1e-4||Math.abs(look.ip)>1e-4){look.yaw+=look.iv*dt;look.pitch=Math.max(-1.45,Math.min(1.45,look.pitch+look.ip*dt));const k=Math.pow(.05,dt);look.iv*=k;look.ip*=k;applyLook();}}
+const pk={left:0,right:0};
+addEventListener('keydown',e=>{if(mode!=='pano'||!xc.hidden||!pv.hidden)return;
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){pk.left=1;e.preventDefault();}else if(e.code==='ArrowRight'||e.code==='KeyD'){pk.right=1;e.preventDefault();}
+  else if((e.code==='ArrowUp'||e.code==='KeyW')&&!e.repeat&&!walking){e.preventDefault();walkToward({clientX:innerWidth/2,clientY:innerHeight*.62});}});
+addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')pk.left=0;if(e.code==='ArrowRight'||e.code==='KeyD')pk.right=0;});
 const bCal=document.getElementById('b-calib'),cal=document.getElementById('calib'),calR=document.getElementById('cal-r'),calV=document.getElementById('cal-v');
 function calibShow(p){bCal.hidden=!cal.hidden;document.getElementById('cal-t').textContent='Allinea punto '+p.lbl;calR.value=Math.round(rotDeg(p));calV.textContent=calR.value+'°';}
 function calSet(v){if(!cur)return;v=((+v+540)%360)-180;rotUser[cur.id]=v;calR.value=v;calV.textContent=v+'°';setRot(cur);try{localStorage.setItem('vedite-rot',JSON.stringify(rotUser));}catch(e){}}
@@ -811,17 +858,18 @@ mc.addEventListener('click',e=>{const r=mc.getBoundingClientRect(),x=(e.clientX-
   let best=null,bd=30;miniNodes.forEach(n=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n;}});if(best&&best.q!==cur)show(best.q.id);});
 btn.model.onclick=toModel;btn.zv.onclick=toZV;btn.ra.onclick=()=>toRoom('ra',new THREE.Vector3(27,.8,3.6),'Stanza A \u00b7 pergole 41\u201342','Le pergole 41 e 42 sulla parete di fondo, con la corsia davanti. 14 punti 360\u00b0: tocca un cerchio dorato per entrare.');btn.rb.onclick=()=>toRoom('rb',new THREE.Vector3(19.6,.8,3.4),'Stanza B \u00b7 pergole 39\u201340','Le pergole 39 e 40 sulla parete di fondo, con le porte esposte sulla corsia. 14 punti 360\u00b0: tocca un cerchio dorato per entrare.');btn.tour.onclick=()=>show(PTS[0].id);
 addEventListener('keydown',e=>{if(mode!=='pano')return;const i=PTS.indexOf(cur);
-  if(e.key==='ArrowRight')show(PTS[(i+1)%PTS.length].id);if(e.key==='ArrowLeft')show(PTS[(i-1+PTS.length)%PTS.length].id);if(e.key==='Escape')toModel();});
+  if(e.key==='PageDown'||e.key===']')show(PTS[(i+1)%PTS.length].id);if(e.key==='PageUp'||e.key==='[')show(PTS[(i-1+PTS.length)%PTS.length].id);if(e.key==='Escape')toModel();});
 
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
 const look={yaw:0,pitch:0,drag:null};
 function applyLook(){camera.rotation.set(look.pitch,look.yaw,0,'YXZ');}const el=renderer.domElement;
 function pick(e,objs){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);return ray.intersectObjects(objs)[0];}
 el.addEventListener('pointerdown',e=>{down=(e.button===0&&e.isPrimary)?[e.clientX,e.clientY,performance.now(),e.pointerType]:null;
-  if(mode==='pano'){look.drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch};el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';}});
+  if(mode==='pano'&&!lookAnim){look.drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch,t:performance.now()};look.iv=look.ip=0;el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';}});
 el.addEventListener('pointermove',e=>{if(mode!=='pano'||!look.drag||pinch)return;const k=(camera.fov*Math.PI/180)/innerHeight;
-  look.yaw=look.drag.yaw+(e.clientX-look.drag.x)*k;look.pitch=Math.max(-1.45,Math.min(1.45,look.drag.pitch+(e.clientY-look.drag.y)*k));applyLook();});
-['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>{if(look.drag){look.drag=null;el.style.cursor='grab';}}));
+  const y=look.drag.yaw+(e.clientX-look.drag.x)*k,pt=Math.max(-1.45,Math.min(1.45,look.drag.pitch+(e.clientY-look.drag.y)*k)),now=performance.now(),dt=Math.max(8,now-(look.drag.lt||look.drag.t))/1000;
+  look.vy=.6*(look.vy||0)+.4*(y-look.yaw)/dt;look.vp=.6*(look.vp||0)+.4*(pt-look.pitch)/dt;look.drag.lt=now;look.yaw=y;look.pitch=pt;applyLook();});
+['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,()=>{if(look.drag){const fresh=performance.now()-(look.drag.lt||0)<120;look.iv=fresh?Math.max(-4,Math.min(4,look.vy||0)):0;look.ip=fresh?Math.max(-2,Math.min(2,look.vp||0)):0;look.vy=look.vp=0;look.drag=null;el.style.cursor='grab';}}));
 // ---- zoom in the 360: mouse wheel / trackpad pinch, two-finger pinch on touch, + and - keys ----
 const FOV_MIN=30,FOV_MAX=90,touchPts=new Map();let pinch=null;
 function setFov(f){camera.fov=Math.max(hqP&&hqP.ready?10:FOV_MIN,Math.min(FOV_MAX,f));camera.updateProjectionMatrix();}
@@ -854,17 +902,28 @@ el.addEventListener('pointerup',e=>{const d=down;down=null;if(!d)return;
     if(t.door){toggleDoor(t.door);return;}   // clicking a door swings it open/closed; its card opens from the number label
     if(t.pin)show(t.pin);return;}
   const t=panoTarget(e);if(t&&t.expo){openCard(t.expo);lastTap=null;return;}if(t&&t.pin){lastTap=null;show(t.pin);return;}
+  // click on the floor: walk to the shot in that direction, like Matterport / Street View
+  const fb=floorCursor(e);fcur.visible=false;if(fb){lastTap=null;show(fb.userData.disc.userData.key);return;}
   // double click / double tap on empty space: walk to the shot that lies in that direction
   const now=performance.now();if(lastTap&&now-lastTap.t<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){lastTap=null;walkToward(e);}else lastTap={t:now,x:e.clientX,y:e.clientY};});
 let lastTap=null;
-function walkToward(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);
+function walkToward(e){const b=towardPin(e);if(b&&!walking)show(b.userData.disc.userData.key);}
+function floorCursor(e){fcur.visible=false;fcur.userData.pin=null;if(mode!=='pano'||walking||lookAnim)return null;
+  ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const o=ray.ray.origin,d=ray.ray.direction;if(d.y>-.04)return null;
+  const t=(.03-o.y)/d.y,x=o.x+d.x*t,z=o.z+d.z*t;if(Math.hypot(x-o.x,z-o.z)>8)return null;
+  const b=towardPin(e);fcur.position.set(x,.03,z);fcur.visible=true;fcur.userData.pin=b?b.userData.disc.userData.key:null;
+  fcur.material.color.set(b?0xe2bd86:0xffffff);fcur.material.opacity=b?1:.55;return b;}
+function towardPin(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);
   const d=ray.ray.direction,a=Math.atan2(d.z,d.x),c=camera.position;let best=null,bs=1e9;
   arrows.children.forEach(g=>{const dx=g.position.x-c.x,dz=g.position.z-c.z,da=Math.abs(Math.atan2(Math.sin(Math.atan2(dz,dx)-a),Math.cos(Math.atan2(dz,dx)-a)));
     if(da>.7)return;const sc=da+Math.hypot(dx,dz)*.05;if(sc<bs){bs=sc;best=g;}});   // within ~40°, closest in angle wins
-  if(best)show(best.userData.disc.userData.key);}
+  return best;}
+el.addEventListener('pointermove',e=>{if(mode!=='pano')return;if(e.buttons||e.pointerType!=='mouse'||panoTarget(e)){fcur.visible=false;return;}
+  const b=floorCursor(e);arrows.children.forEach(g=>g.userData.hover=g===b);el.style.cursor=b?'pointer':'grab';});
+el.addEventListener('pointerleave',()=>{fcur.visible=false;});
 let hovT=0;el.addEventListener('pointermove',e=>{if(e.buttons){return;}const now=performance.now();if(now-hovT<40)return;hovT=now;
-  const t=mode==='model'?modelTarget(e):panoTarget(e);el.style.cursor=t?'pointer':'grab';
-  if(mode==='pano')arrows.children.forEach(g=>g.userData.hover=!!(t&&t.pin===g.userData.disc.userData.key));});
+  const t=mode==='model'?modelTarget(e):panoTarget(e);if(mode==='model'||t)el.style.cursor=t?'pointer':'grab';
+  if(mode==='pano'&&t)arrows.children.forEach(g=>g.userData.hover=t.pin===g.userData.disc.userData.key);});
 
 // ================= focus on a zone =================
 const ZR={sv:[23.29,34.34,6.96,10.21],A:[23.29,31.07,0,6.75],B:[15.68,23.29,0,6.75]};
@@ -928,7 +987,7 @@ camera.position.set(L/2,30,WD+30);controls.target.set(L/2,0,WD/2);modelSetup();t
 // ---- arrows: walk and turn when inside a room, slide the view from above ----
 const mv={up:0,down:0,left:0,right:0},pad=document.getElementById('pad'),mvRay=new THREE.Raycaster();
 const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
-addEventListener('keydown',e=>{if(mode!=='model'||!xc.hidden||!pv.hidden||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=KEYS[e.code];if(!k)return;mv[k]=1;e.preventDefault();});
+addEventListener('keydown',e=>{if(mode==='pano'&&KEYS[e.code]==='up'){mv.up=0;}if(mode!=='model'||!xc.hidden||!pv.hidden||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const k=KEYS[e.code];if(!k)return;mv[k]=1;e.preventDefault();});
 addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)mv[k]=0;});addEventListener('blur',()=>{for(const k in mv)mv[k]=0;});
 pad.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();mv[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}},off=()=>{mv[k]=0;b.classList.remove('on');};
   b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,off));b.addEventListener('contextmenu',e=>e.preventDefault());});
@@ -944,8 +1003,8 @@ function moveStep(dt){const c=camera.position,t=controls.target,f=new THREE.Vect
 renderer.setAnimationLoop(now=>{
   if(anim){const t=Math.min(1,(now-anim.t0)/anim.d),e=ease(t);camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.q0,anim.q1,e);
     if(t>=1){const cb=anim.cb;anim=null;cb&&cb();}}
-  stepWalls(now);seeThrough();if(mode==='pano')drawMini();animArrows(now);const dtm=now-(window.__lt||now);window.__lt=now;stepDoors(dtm);
-  if(pad.hidden!==(mode!=='model'))pad.hidden=mode!=='model';if(mode==='model'&&!anim&&(mv.up||mv.down||mv.left||mv.right))moveStep(Math.min(dtm,50)/1000);
+  stepWalls(now);seeThrough();if(mode==='pano')drawMini();animArrows(now);const dtm=now-(window.__lt||now);window.__lt=now;stepDoors(dtm);stepLook(now,Math.min(dtm,50)/1000);
+  if(fcur.visible&&(mode!=='pano'||walking))fcur.visible=false;if(pad.hidden)pad.hidden=false;{const sb=strip.hidden?'':Math.round(innerHeight-strip.getBoundingClientRect().top+10)+'px';if(pad.style.bottom!==sb)pad.style.bottom=sb;}if(mode==='pano'&&mv.up&&!walking&&!lookAnim)walkToward({clientX:innerWidth/2,clientY:innerHeight*.62});if(mode==='model'&&!anim&&(mv.up||mv.down||mv.left||mv.right))moveStep(Math.min(dtm,50)/1000);
   if(mode==='model'&&inside){const t=controls.target,c=camera.position,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
     if(!anim){t.x=cl(t.x,.3,L-.3);t.z=cl(t.z,.3,WD-.3);t.y=cl(t.y,.4,2.6);c.x=cl(c.x,.2,L-.2);c.z=cl(c.z,.2,WD-.2);c.y=cl(c.y,.5,3.4);
       for(const z in ZR){const r=ZR[z];if(z!==inside&&c.x>r[0]&&c.x<r[1]&&c.z>r[2]&&c.z<r[3]){inside=z;setFocus(z);break;}}}
