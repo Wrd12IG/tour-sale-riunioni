@@ -633,9 +633,7 @@ function hqLeave(){if(hqP){hqP.dispose();hqP=null;}}
 // 360 view: small flat gold markers lying on the floor, at the same spots as the model and the minimap
 // floor pin: a plain translucent disc with a white ring
 let ARROWTEX=null;function flatTex(){return ARROWTEX||(ARROWTEX=canvasTex(128,128,(g)=>{g.fillStyle='rgba(20,20,22,.28)';g.beginPath();g.arc(64,64,56,0,7);g.fill();
-  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=6;g.stroke();
-  g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.moveTo(64,30);g.lineTo(94,70);g.lineTo(80,70);g.lineTo(64,49);g.lineTo(48,70);g.lineTo(34,70);g.closePath();g.fill();
-  g.beginPath();g.moveTo(64,58);g.lineTo(94,98);g.lineTo(80,98);g.lineTo(64,77);g.lineTo(48,98);g.lineTo(34,98);g.closePath();g.globalAlpha=.55;g.fill();g.globalAlpha=1;}));}
+  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=6;g.stroke();}));}
 // Matterport-style floor cursor: a ring lying on the floor under the mouse
 const fcur=new THREE.Mesh(new THREE.CircleGeometry(.26,48),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g)=>{g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.arc(64,64,58,0,7);g.fill();
   g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=7;g.beginPath();g.arc(64,64,54,0,7);g.stroke();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(64,64,7,0,7);g.fill();}),transparent:true,depthTest:false,toneMapped:false}));
@@ -658,18 +656,20 @@ function buildArrows(cur){arrows.clear();arrowHits.length=0;
   // the previous/next shot of the walk always stays, so you can keep moving; the others only when nothing stands in front of them
   const zp=(ZONES.find(z=>z.pts.includes(cur))||{pts:[]}).pts,ix=zp.indexOf(cur),nb=new Set([zp[ix-1],zp[ix+1],zp.length>3&&ix===0?zp[zp.length-1]:null,zp.length>3&&ix===zp.length-1?zp[0]:null]);
   const list=PTS.filter(p=>p!==cur&&(p.zone===cur.zone||br.includes(p.id))&&FREE[cur.id+'>'+p.id]!==0)
-    .filter(p=>{if(br.includes(p.id)||nb.has(p))return true;if(cur.zone!=='sv')return false;const dx=p.rX-cur.rX,dz=p.rY-cur.rY;
-      return Math.hypot(dx,dz)<=(cur.zone==='sv'?4.2:3)&&!pinHidden(eye,cur.rX+dx,cur.rY+dz);});
+    .filter(p=>{if(br.includes(p.id)||nb.has(p))return true;const dx=p.rX-cur.rX,dz=p.rY-cur.rY;   // free movement: every shot of the room you can see, not just the walk
+      return Math.hypot(dx,dz)<=(cur.zone==='sv'?6.5:5.5)&&!pinHidden(eye,cur.rX+dx,cur.rY+dz);});
   // in rooms A and B only the direction of the next shot is reliable, not its distance: the pin sits ~1 m ahead on the walked path, so it never lands on a wall or a piece of furniture
   // and it is pulled back towards you until it is clear of walls, doors and furniture (a crossing to another room that stays blocked is dropped)
   const boxes=occluders().map(o=>new THREE.Box3().setFromObject(o));
   const clear=(x,z)=>!boxes.some(b=>x>b.min.x-.32&&x<b.max.x+.32&&z>b.min.z-.32&&z<b.max.z+.32)&&!pinHidden(eye,x,z);
-  const placed=[];list.sort((a,b)=>br.includes(a.id)-br.includes(b.id));   // crossings to another room go last and give way to a pin already there
+  const placed=[],dd0=q=>Math.hypot(q.rX-cur.rX,q.rY-cur.rY);list.sort((a,b)=>(br.includes(a.id)-br.includes(b.id))||(nb.has(b)-nb.has(a))||(dd0(a)-dd0(b)));   // walk neighbours, then nearest first   // crossings to another room go last and give way to a pin already there
   list.forEach(p=>{let dx=p.rX-cur.rX,dz=p.rY-cur.rY;const dd=Math.hypot(dx,dz),loose=cur.zone!=='sv'||br.includes(p.id)||Array.isArray(FREE[cur.id+'>'+p.id]);
     if(loose){const f=FREE[cur.id+'>'+p.id],an=Math.atan2(dz,dx)+(f?f[1]:0)*Math.PI/180,ux=Math.cos(an),uz=Math.sin(an);let r=Math.min(dd,f?f[0]:1.1);
       if(!f){let ok=false;for(;r>=.7;r-=.1){if(clear(cur.rX+ux*r,cur.rY+uz*r)){ok=true;break;}}if(!ok){if(br.includes(p.id))return;r=.7;}}   // no photo measure: fall back on the model
       dx=ux*r;dz=uz*r;}
-    if(br.includes(p.id)&&placed.some(([x,z])=>Math.hypot(x-dx,z-dz)<.45))return;placed.push([dx,dz]);
+    if(br.includes(p.id)&&placed.some(([x,z])=>Math.hypot(x-dx,z-dz)<.45))return;
+    if(!br.includes(p.id)&&placed.some(([x,z])=>{const a=Math.atan2(z,x)-Math.atan2(dz,dx);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.3||Math.hypot(x-dx,z-dz)<.35;}))return;   // one pin per direction: the nearer shot wins
+    placed.push([dx,dz]);
     const g=new THREE.Group();g.position.set(cur.X+dx,.02,cur.Y+dz);arrows.add(g);
     const m=new THREE.Mesh(new THREE.CircleGeometry(.12,40),new THREE.MeshBasicMaterial({map:flatTex(),transparent:true,opacity:.75,depthTest:false,toneMapped:false}));
     m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(-dx,-dz);m.renderOrder=4;m.userData.key=p.id;g.add(m);
